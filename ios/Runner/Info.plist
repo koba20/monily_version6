@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+	<dict>
+		<key>CADisableMinimumFrameDurationOnPhone</key>
+		<true/>
+		<key>CFBundleDevelopmentRegion</key>
+		<string>$(DEVELOPMENT_LANGUAGE)</string>
+		<key>CFBundleDisplayName</key>
+		<string>$(APP_DISPLAY_NAME)</string>
+		<key>CFBundleExecutable</key>
+		<string>$(EXECUTABLE_NAME)</string>
+		<key>CFBundleIdentifier</key>
+		<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+		<key>CFBundleInfoDictionaryVersion</key>
+		<string>6.0</string>
+		<key>CFBundleName</key>
+		<string>Rovvo</string>
+		<key>CFBundlePackageType</key>
+		<string>APPL</string>
+		<key>CFBundleShortVersionString</key>
+		<string>$(FLUTTER_BUILD_NAME)</string>
+		<key>CFBundleSignature</key>
+		<string>????</string>
+		<key>CFBundleVersion</key>
+		<string>$(FLUTTER_BUILD_NUMBER)</string>
+		<key>LSRequiresIPhoneOS</key>
+		<true/>
+		<key>UIApplicationSupportsIndirectInputEvents</key>
+		<true/>
+		<key>UIBackgroundModes</key>
+		<array>
+			<string>fetch</string>
+			<string>remote-notification</string>
+		</array>
+		<key>UILaunchStoryboardName</key>
+		<string>LaunchScreen</string>
+		<key>UIMainStoryboardFile</key>
+		<string>Main</string>
+		<key>UIStatusBarHidden</key>
+		<false/>
+		<key>UISupportedInterfaceOrientations</key>
+		<array>
+			<string>UIInterfaceOrientationPortrait</string>
+			<string>UIInterfaceOrientationLandscapeLeft</string>
+			<string>UIInterfaceOrientationLandscapeRight</string>
+		</array>
+		<key>UISupportedInterfaceOrientations~ipad</key>
+		<array>
+			<string>UIInterfaceOrientationPortrait</string>
+			<string>UIInterfaceOrientationPortraitUpsideDown</string>
+			<string>UIInterfaceOrientationLandscapeLeft</string>
+			<string>UIInterfaceOrientationLandscapeRight</string>
+		</array>
+		<key>ITSAppUsesNonExemptEncryption</key>
+		<false/>
+		<key>LSApplicationQueriesSchemes</key>
+		<array>
+			<string>sms</string>
+			<string>tel</string>
+			<string>googlegmail</string>
+			<string>ymail</string>
+			<string>google</string>
+			<string>googlechrome</string>
+			<string>comgooglemaps</string>
+			<string>airmail</string>
+			<string>ms-outlook</string>
+			<string>fastmail</string>
+		</array>
+		<key>NSCameraUsageDescription</key>
+		<string>Rovvo needs camera access to update your profile picture, verify your identity, and scan documents</string>
+		<key>NSContactsUsageDescription</key>
+		<string>Rovvo uses your contacts to help you send money to friends and family</string>
+		<key>NSFaceIDUsageDescription</key>
+		<string>Use Face ID to quickly and securely sign in to Rovvo</string>
+		<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+		<string>Rovvo uses your location to offer personalized services, find nearby exchange rates, and prevent fraud</string>
+		<key>NSLocationUsageDescription</key>
+		<string>Rovvo uses your location to offer personalized services, find nearby exchange rates, and prevent fraud</string>
+		<key>NSLocationWhenInUseUsageDescription</key>
+		<string>Rovvo uses your location to offer personalized services, find nearby exchange rates, and prevent fraud</string>
+		<key>NSMicrophoneUsageDescription</key>
+		<string>Rovvo needs microphone access for video verifications</string>
+		<key>NSPhotoLibraryAddUsageDescription</key>
+		<string>To save receipt images to your gallery, Rovvo requires access to your photo library</string>
+		<key>NSPhotoLibraryUsageDescription</key>
+		<string>To update your profile picture, Rovvo requires access to your photo library</string>
+		<key>NSUserTrackingUsageDescription</key>
+		<string>Rovvo uses this to show you relevant offers and improve your experience</string>
+		<key>UIApplicationSceneManifest</key>
+		<dict>
+			<key>UIApplicationSupportsMultipleScenes</key>
+			<false/>
+			<key>UISceneConfigurations</key>
+			<dict>
+				<key>UIWindowSceneSessionRoleApplication</key>
+				<array>
+					<dict>
+						<key>UISceneClassName</key>
+						<string>UIWindowScene</string>
+						<key>UISceneDelegateClassName</key>
+						<string>FlutterSceneDelegate</string>
+						<key>UISceneConfigurationName</key>
+						<string>flutter</string>
+						<key>UISceneStoryboardFile</key>
+						<string>Main</string>
+					</dict>
+				</array>
+			</dict>
+		</dict>
+	</dict>
+</plist>

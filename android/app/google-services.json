@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "628160603553",
+    "project_id": "myrovvo-e204a",
+    "storage_bucket": "myrovvo-e204a.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:628160603553:android:8cdfe671cd57cae9dd57e0",
+        "android_client_info": {
+          "package_name": "com.app.rovvo"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCC5NYjZb51YzFrhoD8YHGxkurvVkVAsXY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

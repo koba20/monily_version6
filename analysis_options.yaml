@@ -1,0 +1,24 @@
+include: package:very_good_analysis/analysis_options.10.0.0.yaml
+
+analyzer:
+  exclude:
+    - "**.freezed.dart"
+    - "**.g.dart"
+    - "**.gr.dart"
+    - "**/generated_plugin_registrant.dart"
+    - test/.test_coverage.dart
+    - lib/generated/**.dart
+    - lib/generated/**.json
+    - lib/l10n/**.arb
+    - lib/l10n/**.dart
+
+linter:
+  rules:
+    public_member_api_docs: false
+    lines_longer_than_80_chars: false
+    avoid_catches_without_on_clauses: false
+    specify_nonobvious_property_types: false
+    discarded_futures: false
+
+formatter:
+  page_width: 120

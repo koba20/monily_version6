@@ -1,0 +1,151 @@
+{
+    "@@locale": "en",
+    "@@last_modified": "2026-03-07T00:00:00.000Z",
+    "@@author": "Rovvo Team",
+    "@@context": "Rovvo Mobile App Translations",
+    "appName": "rovvo",
+    "@appName": {
+        "description": "The name of the application"
+    },
+    "welcomeBack": "Welcome back!",
+    "@welcomeBack": {
+        "description": "Greeting shown on the login screen"
+    },
+    "continueText": "Continue",
+    "@continueText": {
+        "description": "Continue button text"
+    },
+    "loading": "Loading...",
+    "@loading": {
+        "description": "Loading indicator text"
+    },
+    "error": "An error occurred",
+    "@error": {
+        "description": "Generic error message"
+    },
+    "retry": "Retry",
+    "@retry": {
+        "description": "Retry button text"
+    },
+    "cancel": "Cancel",
+    "@cancel": {
+        "description": "Cancel button text"
+    },
+    "ok": "OK",
+    "@ok": {
+        "description": "OK button text"
+    },
+    "yes": "Yes",
+    "@yes": {
+        "description": "Yes button text"
+    },
+    "no": "No",
+    "@no": {
+        "description": "No button text"
+    },
+    "save": "Save",
+    "@save": {
+        "description": "Save button text"
+    },
+    "delete": "Delete",
+    "@delete": {
+        "description": "Delete button text"
+    },
+    "edit": "Edit",
+    "@edit": {
+        "description": "Edit button text"
+    },
+    "done": "Done",
+    "@done": {
+        "description": "Done button text"
+    },
+    "next": "Next",
+    "@next": {
+        "description": "Next button text"
+    },
+    "back": "Back",
+    "@back": {
+        "description": "Back button text"
+    },
+    "close": "Close",
+    "@close": {
+        "description": "Close button text"
+    },
+    "search": "Search",
+    "@search": {
+        "description": "Search field placeholder or button text"
+    },
+    "noResults": "No results found",
+    "@noResults": {
+        "description": "Message shown when search returns no results"
+    },
+    "somethingWentWrong": "Something went wrong. Please try again.",
+    "@somethingWentWrong": {
+        "description": "Generic error message with retry suggestion"
+    },
+    "networkError": "Please check your internet connection and try again.",
+    "@networkError": {
+        "description": "Error message for network connectivity issues"
+    },
+    "referAFriendAndEarn": "Refer a friend and earn $5",
+    "@referAFriendAndEarn": {
+        "description": "Title on the referrals screen"
+    },
+    "shareYourReferralCodeWithFriends": "Share your referral code with friends. When they sign up and complete $200 worth of transactions on Rovvo, you'll both receive $5 as a reward!",
+    "@shareYourReferralCodeWithFriends": {
+        "description": "Description text on the referrals screen"
+    },
+    "yourReferralCode": "Your Referral Code",
+    "@yourReferralCode": {
+        "description": "Label above the user's referral code"
+    },
+    "copyText": "Copy",
+    "@copyText": {
+        "description": "Copy action text"
+    },
+    "totalReferrals": "Total Referrals",
+    "@totalReferrals": {
+        "description": "Referral stats label for total referrals"
+    },
+    "totalEarned": "Total Earned",
+    "@totalEarned": {
+        "description": "Referral stats label for total amount earned"
+    },
+    "yourReferrals": "Your Referrals",
+    "@yourReferrals": {
+        "description": "Section title for the referrals list"
+    },
+    "yourReferralsWillAppearHereOnce": "Your referrals will appear here once\nyou invite friends to join Rovvo",
+    "@yourReferralsWillAppearHereOnce": {
+        "description": "Empty state text shown when the user has no referrals"
+    },
+    "allText": "All",
+    "@allText": {
+        "description": "Label for the all filter option"
+    },
+    "inviteAFriend": "Invite a friend",
+    "@inviteAFriend": {
+        "description": "Call to action button text on the referrals screen"
+    },
+    "pendingText": "Pending",
+    "@pendingText": {
+        "description": "Referral status label for pending referrals"
+    },
+    "completedText": "Completed",
+    "@completedText": {
+        "description": "Referral status label for completed referrals"
+    },
+    "expiredText": "Expired",
+    "@expiredText": {
+        "description": "Referral status label for expired referrals"
+    },
+    "earnedText": "{amount} earned",
+    "@earnedText": {
+        "description": "Referral earnings summary label",
+        "placeholders": {
+            "amount": {
+                "type": "String"
+            }
+        }
+    }
+}

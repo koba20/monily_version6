@@ -1,0 +1,7 @@
+arb-dir: assets/translations
+template-arb-file: intl_en.arb
+output-dir: lib/generated/l10n
+output-localization-file: app_localizations.dart
+output-class: AppLocalizations
+untranslated-messages-file: untranslated_messages.txt
+nullable-getter: false

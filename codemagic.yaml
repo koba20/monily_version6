@@ -1,0 +1,466 @@
+definitions:
+  artifacts:
+    - &aab build/**/outputs/**/*.aab
+    - &apk build/**/outputs/**/*.apk
+    - &mapping build/**/outputs/**/mapping.txt
+    - &ipa build/ios/ipa/*.ipa
+    - &logs /tmp/xcodebuild_logs/*.log
+    - &test_logs flutter_drive.log
+  scripts:
+    - &build_generated_files
+      name: Build generated files
+      script: |
+        #!/usr/bin/env bash
+        echo "== Building Generated Files ==" 
+        make codegen && make localize
+
+    - &update_build_number_in_pubspec
+      name: Fetch Build Number, Increment it and Update pubspec.yaml
+      script: |
+        #!/usr/bin/env bash
+        # Get the latest build numbers, default to 0 if any command fails
+        LATEST_ANDROID_STAGING_BUILD_NUMBER=$(google-play get-latest-build-number --package-name $STAGING_PACKAGE_NAME || echo 0)
+        LATEST_ANDROID_PROD_BUILD_NUMBER=$(google-play get-latest-build-number --package-name $PACKAGE_NAME || echo 0)
+        LATEST_IOS_PROD_BUILD_NUMBER=$(app-store-connect get-latest-testflight-build-number $PROD_APP_ID || echo 0)
+        LATEST_IOS_STAGING_BUILD_NUMBER=$(app-store-connect get-latest-testflight-build-number $STAGING_APP_ID || echo 0)
+
+        # Compare all the build numbers and assign the biggest one to BUILD_NUMBER
+        BUILD_NUMBER=$LATEST_ANDROID_STAGING_BUILD_NUMBER
+
+        if [ "$LATEST_ANDROID_PROD_BUILD_NUMBER" -gt "$BUILD_NUMBER" ]; then
+            BUILD_NUMBER=$LATEST_ANDROID_PROD_BUILD_NUMBER
+        fi
+
+        if [ "$LATEST_IOS_PROD_BUILD_NUMBER" -gt "$BUILD_NUMBER" ]; then
+            BUILD_NUMBER=$LATEST_IOS_PROD_BUILD_NUMBER
+        fi
+
+        if [ "$LATEST_IOS_STAGING_BUILD_NUMBER" -gt "$BUILD_NUMBER" ]; then
+            BUILD_NUMBER=$LATEST_IOS_STAGING_BUILD_NUMBER
+        fi
+
+        echo "Most Recent Build Number: $BUILD_NUMBER"
+
+        # Get the current version number from pubspec.yaml
+        CURRENT_VERSION=$(grep '^\s*version:\s*' pubspec.yaml | awk '{print $2}' | tr -d "'")
+        export APP_VERSION=$CURRENT_VERSION
+        echo "APP_VERSION=$CURRENT_VERSION" >> $CM_ENV
+
+        # Export the PATCH_BUILD_NUMBER and APP_BUILD_NUMBER as environment variables
+        export PATCH_BUILD_NUMBER=$BUILD_NUMBER
+        echo "PATCH_BUILD_NUMBER=$BUILD_NUMBER" >> $CM_ENV
+        echo "Patch Bundle Number == $PATCH_BUILD_NUMBER"
+
+        export APP_BUILD_NUMBER=$((BUILD_NUMBER + 1))
+        echo "APP_BUILD_NUMBER=$((BUILD_NUMBER + 1))" >> $CM_ENV
+        echo "App Bundle Number == $APP_BUILD_NUMBER"
+
+        # Print the updated version and build numbers
+        echo "Updated version number == $CURRENT_VERSION+${APP_BUILD_NUMBER}"
+
+    - &upload_debug_symbols
+      name: Upload debug Symbols
+      script: |
+        #!/usr/bin/env bash
+        echo "Find build artifacts"
+          dsymPath=$(find $CM_BUILD_DIR/build/ios/archive/Runner.xcarchive -name "*.dSYM" | head -1)
+          if [[ -z ${dsymPath} ]]
+          then
+            echo "No debug symbols were found, skip publishing to Firebase Crashlytics"
+          else
+            echo "Publishing debug symbols from $dsymPath to Firebase Crashlytics"
+            ls -d -- ios/Pods/*
+            $CM_BUILD_DIR/ios/Pods/FirebaseCrashlytics/upload-symbols \
+              -gsp ios/GoogleService-Info.plist -p ios $dsymPath
+          fi
+
+    - &setup_local_properties
+      name: Set up local.properties
+      script: |
+        echo "flutter.sdk=$HOME/programs/flutter" > "$CM_BUILD_DIR/android/local.properties"
+
+    - &run_pub_get
+      name: Install flutter dependencies
+      script: |
+        #!/usr/bin/env bash
+        echo "== Install Flutter dependencies =="
+        flutter packages pub get
+
+    - &run_static_analysis
+      name: Flutter analyze
+      script: |
+        #!/usr/bin/env bash
+        echo "== Running static analysis check =="
+        flutter analyze
+
+    # Regular Build Scripts for Staging (Android and iOS)
+    - &build_staging_aab
+      name: Build Staging Android Appbundle
+      script: |
+        #!/usr/bin/env bash
+        echo "== Building for Android ==" 
+        echo "export BUNDLE_IDENTIFIER=STAGING_PACKAGE_NAME" >> $CM_ENV
+        flutter build appbundle --release --gradle-arg=-Dorg.gradle.daemon=false --tree-shake-icons \
+          --obfuscate --split-debug-info=build/app/outputs/symbols \
+          --flavor staging \
+          --build-number=$APP_BUILD_NUMBER \
+          --dart-define=APP_VERSION=$APP_VERSION
+    - &build_staging_apk
+      name: Build Staging Android Apk
+      script: |
+        #!/usr/bin/env bash
+        echo "== Building for Android ==" 
+        echo "export BUNDLE_IDENTIFIER=STAGING_PACKAGE_NAME" >> $CM_ENV
+        flutter build apk --release --tree-shake-icons \
+          --obfuscate --split-debug-info=build/app/outputs/symbols \
+          --flavor staging \
+          --build-number=$APP_BUILD_NUMBER \
+          --dart-define=APP_VERSION=$APP_VERSION
+    - &build_staging_ipa
+      name: Build Staging iOS ipa
+      script: |
+        #!/usr/bin/env bash
+        echo "== Building for iOS =="  
+        echo "== Configure code signing settings =="
+        xcode-project use-profiles
+        find . -name "Podfile" -execdir pod install \;
+        flutter build ipa --release --tree-shake-icons --export-options-plist=/Users/builder/export_options.plist \
+          --flavor staging \
+          --build-number=$APP_BUILD_NUMBER \
+          --dart-define=APP_VERSION=$APP_VERSION
+
+    # Regular Build Scripts for Prod (Android and iOS)
+    - &build_production_aab
+      name: Build Production Android Appbundle
+      script: |
+        #!/usr/bin/env bash
+        echo "== Building for Android ==" 
+        echo "export BUNDLE_IDENTIFIER=PACKAGE_NAME" >> $CM_ENV
+
+        echo "== Clean proj ==" 
+        echo " " 
+        flutter clean
+        cd android
+        ./gradlew clean
+        cd ..
+        echo " " 
+        echo "== Clean proj ==" 
+
+        flutter build appbundle --release --gradle-arg=-Dorg.gradle.daemon=false --tree-shake-icons \
+          --obfuscate --split-debug-info=build/app/outputs/symbols \
+          --flavor production \
+          --build-number=$APP_BUILD_NUMBER \
+          --dart-define=APP_VERSION=$APP_VERSION \
+    - &build_production_apk
+      name: Build Production Android Apk
+      script: |
+        #!/usr/bin/env bash
+        echo "== Building for Android ==" 
+        echo "export BUNDLE_IDENTIFIER=PACKAGE_NAME" >> $CM_ENV
+        flutter clean
+        cd android
+        ./gradlew clean
+        cd ..
+        flutter build apk --release --tree-shake-icons \
+          --obfuscate --split-debug-info=build/app/outputs/symbols \
+          --flavor production \
+          --build-number=$APP_BUILD_NUMBER \
+          --dart-define=APP_VERSION=$APP_VERSION \
+    - &build_production_ipa
+      name: Build Production iOS ipa
+      script: |
+        #!/usr/bin/env bash
+        echo "== Building for iOS =="  
+        echo "== Configure code signing settings ==" 
+        echo "export BUNDLE_IDENTIFIER=PACKAGE_NAME" >> $CM_ENV
+        xcode-project use-profiles
+        find . -name "Podfile" -execdir pod install \;
+        flutter build ipa --release --tree-shake-icons --export-options-plist=/Users/builder/export_options.plist \
+          --flavor production \
+          --build-number=$APP_BUILD_NUMBER \
+          --dart-define=APP_VERSION=$APP_VERSION \
+
+  staging_app_store_connect_publishing: &staging_app_store_connect_publishing
+    app_store_connect:
+      auth: integration
+      submit_to_testflight: true
+      submit_to_app_store: false
+  prod_app_store_connect_publishing: &prod_app_store_connect_publishing
+    app_store_connect:
+      auth: integration
+      submit_to_testflight: true
+      submit_to_app_store: true
+  staging_google_play_publishing: &staging_google_play_publishing
+    google_play:
+      credentials: $GCLOUD_SERVICE_ACCOUNT_CREDENTIALS
+      changes_not_sent_for_review: true
+      track: $GOOGLE_PLAY_TRACK
+      submit_as_draft: true
+  prod_google_play_publishing: &prod_google_play_publishing
+    google_play:
+      credentials: $GCLOUD_SERVICE_ACCOUNT_CREDENTIALS
+      track: "production"
+      submit_as_draft: true
+  slack_notifier: &slack_notifier
+    slack:
+      channel: "#app-release-updates"
+      notify_on_build_start: true
+      notify:
+        success: true
+        failure: true
+  email_notifier: &email_notifier
+    email:
+      recipients:
+        - seundavid56@gmail.com
+      notify:
+        success: true
+        failure: true
+  cache_paths_definition: &cache_paths_definition
+    cache:
+      cache_paths:
+        - $FLUTTER_ROOT/.pub-cache
+        - $HOME/.gradle/caches
+        - $HOME/Library/Caches/CocoaPods
+        - $FCI_BUILD_DIR/node_modules
+        - $FCI_BUILD_DIR/ios/Pods
+  triggers_definitions: &triggers_definitions
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: release_trigger
+          include: true
+      cancel_previous_builds: true
+  stg_triggers_definitions: &stg_triggers_definitions
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: stg_release_trigger
+          include: true
+      cancel_previous_builds: true
+  build_machine_props_definitions: &build_machine_props_definitions
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+  integrations_definitions: &integrations_definitions
+    integrations:
+      app_store_connect: Codemagic API Key
+  environment_definitions: &environment_definitions
+    environment:
+      flutter: 3.41.4
+      xcode: latest
+      node: latest
+      ndk: 28.1.13356709
+      cocoapods: 1.16.2
+      java: 17
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: "com.company.rovvo"
+      # android_signing:
+      #   - android sigining
+      vars:
+        PACKAGE_NAME: "com.company.rovvo"
+        STAGING_PACKAGE_NAME: "com.company.rovvo"
+        GOOGLE_PLAY_TRACK: "internal"
+        PROD_APP_ID: 6747273226
+        STAGING_APP_ID: 6747273226
+        STAGING_BASE_URL: "https://services.rovvo.dev"
+        STAGING_IDENTITY_SERVER_BASE_URL: "https://identity.rovvo.dev"
+        PROD_BASE_URL: "https://services.rovvo.com"
+        PROD_IDENTITY_SERVER_BASE_URL: "https://identity.rovvo.com"
+      groups:
+        - google_credentials
+        - appstore_credentials
+        - envs
+        - staging-envs
+
+workflows:
+  # Build Staging Release (Android and iOS) and publish to staging channels
+  staging-release:
+    name: Staging Release Workflow
+    <<:
+      [
+        *build_machine_props_definitions,
+        *integrations_definitions,
+        *environment_definitions,
+        *cache_paths_definition,
+      ]
+    scripts:
+      - *setup_local_properties
+      - *update_build_number_in_pubspec
+      - *run_pub_get
+      - *build_generated_files
+      - *run_static_analysis
+      - *build_staging_aab
+      - *build_staging_ipa
+    artifacts:
+      - *aab
+      - *mapping
+      - *ipa
+      - *logs
+      - *test_logs
+    publishing:
+      <<:
+        [
+          *email_notifier,
+          *staging_app_store_connect_publishing,
+          *staging_google_play_publishing,
+        ]
+      # scripts:
+      #   - *upload_debug_symbols
+
+  staging-android-release:
+    name: Staging Android Release Workflow
+    <<:
+      [
+        *build_machine_props_definitions,
+        *integrations_definitions,
+        *environment_definitions,
+        *cache_paths_definition,
+      ]
+    scripts:
+      - *setup_local_properties
+      - *update_build_number_in_pubspec
+      - *run_pub_get
+      - *build_generated_files
+      - *run_static_analysis
+      - *build_staging_aab
+    artifacts:
+      - *aab
+      - *logs
+      - *test_logs
+    publishing:
+      <<: [*email_notifier, *staging_google_play_publishing]
+
+  staging-ios-release:
+    name: Staging iOS Release Workflow
+    <<:
+      [
+        *stg_triggers_definitions,
+        *build_machine_props_definitions,
+        *integrations_definitions,
+        *environment_definitions,
+      ]
+    scripts:
+      - *update_build_number_in_pubspec
+      - *run_pub_get
+      - *build_generated_files
+      - *run_static_analysis
+      - *build_staging_ipa
+    artifacts:
+      - *mapping
+      - *ipa
+      - *logs
+      - *test_logs
+    publishing:
+      <<:
+        [
+          *email_notifier,
+          *slack_notifier,
+          *staging_app_store_connect_publishing,
+        ]
+      # scripts:
+      #   - *upload_debug_symbols
+
+  # Build Pre-Prod Release (Android and iOS) and publish to staging channels
+  pre-prod-release:
+    name: Pre-Prod Release Workflow
+    <<:
+      [
+        *build_machine_props_definitions,
+        *integrations_definitions,
+        *environment_definitions,
+        *cache_paths_definition,
+      ]
+    scripts:
+      - *setup_local_properties
+      - *update_build_number_in_pubspec
+      - *run_pub_get
+      - *build_generated_files
+      - *run_static_analysis
+      - *build_production_aab
+      - *build_production_ipa
+    artifacts:
+      - *aab
+      - *mapping
+      - *ipa
+      - *logs
+      - *test_logs
+    publishing:
+      <<:
+        [
+          *email_notifier,
+          *staging_app_store_connect_publishing,
+          *staging_google_play_publishing,
+        ]
+      # scripts:
+      #   - *upload_debug_symbols
+
+  pre-prod-ios-release:
+    name: Pre-Prod iOS Release Workflow
+    <<:
+      [
+        *triggers_definitions,
+        *build_machine_props_definitions,
+        *integrations_definitions,
+        *environment_definitions,
+      ]
+    scripts:
+      - *update_build_number_in_pubspec
+      - *run_pub_get
+      - *build_generated_files
+      - *run_static_analysis
+      - *build_production_ipa
+    artifacts:
+      - *mapping
+      - *ipa
+      - *logs
+      - *test_logs
+    publishing:
+      <<:
+        [
+          *email_notifier,
+          *slack_notifier,
+          *staging_app_store_connect_publishing,
+        ]
+      # scripts:
+      #   - *upload_debug_symbols
+
+  pre-prod-android-release:
+    name: Pre-Prod Android Release Workflow
+    <<:
+      [
+        *build_machine_props_definitions,
+        *integrations_definitions,
+        *environment_definitions,
+      ]
+    scripts:
+      - *setup_local_properties
+      - *update_build_number_in_pubspec
+      - *run_pub_get
+      - *build_generated_files
+      - *run_static_analysis
+      - *build_production_aab
+    artifacts:
+      - *aab
+      - *logs
+      - *test_logs
+    publishing:
+      <<: [*email_notifier, *staging_google_play_publishing]
+
+  pre-prod-apk-release:
+    name: Pre-Prod Apk Workflow
+    <<: [*build_machine_props_definitions, *environment_definitions]
+    scripts:
+      - *setup_local_properties
+      - *update_build_number_in_pubspec
+      - *run_pub_get
+      - *build_generated_files
+      - *run_static_analysis
+      - *build_production_apk
+    artifacts:
+      - *apk
+      - *logs
+      - *test_logs
+    publishing:
+      <<: [*email_notifier]
